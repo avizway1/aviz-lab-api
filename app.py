@@ -35,4 +35,5 @@ def info():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # In a container the app must listen on every address.
+    app.run(host="0.0.0.0", port=5000)  # nosec B104
