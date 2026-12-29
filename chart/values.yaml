@@ -3,4 +3,4 @@ image:
   tag: ""
 
 replicas: 2
-healthPath: /healthz
+healthPath: /health
