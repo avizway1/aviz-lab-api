@@ -1,0 +1,35 @@
+name: Ask the cluster
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Swap the GitHub token for AWS credentials
+        id: aws
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Say which cluster we mean
+        run: aws eks update-kubeconfig --name aviz-lab-api
+
+      - name: What may this role do?
+        run: |
+          ask() { echo "$* -> $(kubectl auth can-i "$@")"; }
+          ask create deployments --namespace shop
+          ask delete pods --namespace shop
+          ask create deployments --namespace kube-system
+          ask list nodes
+          ask create namespaces
