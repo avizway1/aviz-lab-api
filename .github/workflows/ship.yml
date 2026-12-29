@@ -30,6 +30,20 @@ jobs:
       - name: Get the files
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Build the image
+        run: |
+          docker build -t "aviz-lab-api:$GITHUB_SHA" \
+            --build-arg APP_VERSION="1.0.$GITHUB_RUN_NUMBER" --build-arg GIT_SHA="$GITHUB_SHA" .
+
+      - name: Is there a known hole in the image?
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: aviz-lab-api:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          version: v0.77.0
+
       - name: Swap the GitHub token for AWS credentials
         id: aws
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -42,22 +56,10 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
 
-      - name: Build the image
+      - name: Push the image
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/aviz-lab-api:${{ github.sha }}
-          VERSION: 1.0.${{ github.run_number }}
         run: |
-          docker build --build-arg APP_VERSION="$VERSION" --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
+          docker tag "aviz-lab-api:$GITHUB_SHA" "$IMAGE"
+          docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-
-      - name: Is there a known hole in the image?
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ env.IMAGE }}
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          version: v0.77.0
-
-      - name: Push the image
-        run: docker push "$IMAGE"
