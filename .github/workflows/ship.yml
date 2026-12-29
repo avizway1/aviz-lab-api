@@ -1,0 +1,63 @@
+name: Ship the API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ship
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  code:
+    uses: ./.github/workflows/check-code.yml
+  secrets:
+    uses: ./.github/workflows/check-secrets.yml
+  packages:
+    uses: ./.github/workflows/check-packages.yml
+
+  ship:
+    needs: [code, secrets, packages]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Swap the GitHub token for AWS credentials
+        id: aws
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+
+      - name: Build the image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/aviz-lab-api:${{ github.sha }}
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          docker build --build-arg APP_VERSION="$VERSION" --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Is there a known hole in the image?
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          version: v0.77.0
+
+      - name: Push the image
+        run: docker push "$IMAGE"
