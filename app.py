@@ -7,7 +7,7 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-# These three products are only here until the shop gets a real database in a later chapter
+# These products stay here until the shop gets a database.
 PRODUCTS = [
     {"id": 1, "name": "Masala tea", "price": 180},
     {"id": 2, "name": "Filter coffee", "price": 320},
