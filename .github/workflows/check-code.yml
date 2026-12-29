@@ -20,7 +20,15 @@ jobs:
           python-version: "3.12"
 
       - name: Install the packages
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install flake8==7.5.0 bandit==1.9.4
 
-      - name: Run the tests
+      - name: Is it tidy?
+        run: flake8 .
+
+      - name: Does it work?
         run: pytest -v
+
+      - name: Is it careful?
+        run: bandit -r . -x ./tests

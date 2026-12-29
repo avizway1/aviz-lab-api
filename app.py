@@ -7,6 +7,7 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
+# These three products are only here until the shop gets a real database in a later chapter
 PRODUCTS = [
     {"id": 1, "name": "Masala tea", "price": 180},
     {"id": 2, "name": "Filter coffee", "price": 320},
@@ -34,4 +35,4 @@ def info():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000)
+    app.run(host="0.0.0.0", port=5000, debug=True)
