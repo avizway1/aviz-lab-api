@@ -71,23 +71,16 @@ jobs:
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
-      - name: Fill in the account
-        env:
-          ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
-        run: sed -i "s/ACCOUNT_ID/$ACCOUNT/" task-definition.json
-
-      - name: Put the new image into the task definition
-        id: task
-        uses: aws-actions/amazon-ecs-render-task-definition@312c0ac6c469114106a46ec75c89d84f232c0ddc # v1.9.2
+      - name: Get Helm
+        uses: Azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
-          task-definition: task-definition.json
-          container-name: api
-          image: ${{ env.IMAGE }}
+          version: v4.3.3
+
+      - name: Say which cluster we mean
+        run: aws eks update-kubeconfig --name aviz-lab-api
 
       - name: Deploy, and wait for the result
-        uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
-        with:
-          task-definition: ${{ steps.task.outputs.task-definition }}
-          cluster: aviz-lab-api
-          service: aviz-lab-api
-          wait-for-service-stability: true
+        run: |
+          helm upgrade api ./chart --install --namespace shop \
+            --set image.repository="${IMAGE%:*}" --set image.tag="$GITHUB_SHA" \
+            --rollback-on-failure --timeout 2m

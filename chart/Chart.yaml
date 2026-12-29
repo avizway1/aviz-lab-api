@@ -1,0 +1,5 @@
+apiVersion: v2
+name: aviz-lab-api
+description: The product API of Aviz Mart
+type: application
+version: 0.1.0
