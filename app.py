@@ -12,6 +12,7 @@ PRODUCTS = [
     {"id": 1, "name": "Masala tea", "price": 180},
     {"id": 2, "name": "Filter coffee", "price": 320},
     {"id": 3, "name": "Cashew nuts", "price": 450},
+    {"id": 4, "name": "Mango pickle", "price": 210},
 ]
 
 

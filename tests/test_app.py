@@ -16,7 +16,7 @@ def test_health(client):
 
 def test_products(client):
     products = client.get("/api/products").get_json()
-    assert len(products) == 3
+    assert len(products) == 4
     assert all(p["price"] > 0 for p in products)
 
 

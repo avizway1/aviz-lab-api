@@ -1,0 +1,31 @@
+{
+  "family": "aviz-lab-api",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/aviz-lab-api-execution",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "IMAGE",
+      "essential": true,
+      "portMappings": [{ "containerPort": 5000 }],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://localhost:5000/health')\""],
+        "interval": 10,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 10
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/aviz-lab-api",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "api"
+        }
+      }
+    }
+  ]
+}

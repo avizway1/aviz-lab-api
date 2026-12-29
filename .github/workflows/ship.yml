@@ -63,3 +63,24 @@ jobs:
           docker tag "aviz-lab-api:$GITHUB_SHA" "$IMAGE"
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Fill in the account
+        env:
+          ACCOUNT: ${{ steps.aws.outputs.aws-account-id }}
+        run: sed -i "s/ACCOUNT_ID/$ACCOUNT/" task-definition.json
+
+      - name: Put the new image into the task definition
+        id: task
+        uses: aws-actions/amazon-ecs-render-task-definition@312c0ac6c469114106a46ec75c89d84f232c0ddc # v1.9.2
+        with:
+          task-definition: task-definition.json
+          container-name: api
+          image: ${{ env.IMAGE }}
+
+      - name: Deploy, and wait for the result
+        uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
+        with:
+          task-definition: ${{ steps.task.outputs.task-definition }}
+          cluster: aviz-lab-api
+          service: aviz-lab-api
+          wait-for-service-stability: true
